@@ -5,37 +5,53 @@ class FoodItem {
   final String name;
   final double price;
   final String description;
-  FoodItem(this.name, this.price, this.description);
+
+  FoodItem({
+    required this.name,
+    required this.price,
+    required this.description,
+  });
 }
 
 class FoodCapstoneScreen extends StatefulWidget {
+  const FoodCapstoneScreen({super.key});
+
   @override
-  _FoodCapstoneScreenState createState() => _FoodCapstoneScreenState();
+  State<FoodCapstoneScreen> createState() => _FoodCapstoneScreenState();
 }
 
 class _FoodCapstoneScreenState extends State<FoodCapstoneScreen> {
   int _selectedIndex = 0;
 
   final List<FoodItem> _foodItems = [
-    FoodItem("Dhokla", 50.0, "Soft and fluffy steamed snack from Gujarat."),
-    FoodItem("Thepla", 40.0, "Spiced flatbread made with fenugreek leaves."),
-    FoodItem("Khandvi", 60.0, "Yellow rolls made from gram flour and yogurt."),
-    FoodItem("Undhiyu", 120.0, "Mixed vegetable dish, a winter specialty."),
-    FoodItem("Jalebi Fafda", 100.0, "The classic Sunday morning breakfast."),
-    FoodItem("Locho", 45.0, "Surti special steamed snack with spicy chutney."),
+    FoodItem(name: "Dhokla", price: 50.0, description: "Soft and fluffy steamed snack from Gujarat."),
+    FoodItem(name: "Thepla", price: 40.0, description: "Spiced flatbread made with fenugreek leaves."),
+    FoodItem(name: "Khandvi", price: 60.0, description: "Yellow rolls made from gram flour and yogurt."),
+    FoodItem(name: "Undhiyu", price: 120.0, description: "Mixed vegetable dish, a winter specialty."),
+    FoodItem(name: "Jalebi Fafda", price: 100.0, description: "The classic Sunday morning breakfast."),
+    FoodItem(name: "Locho", price: 45.0, description: "Surti special steamed snack with spicy chutney."),
   ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text("Food Bookmarks")),
-      body: _selectedIndex == 0 ? _buildBrowseTab() : SavedBookmarksTab(),
+      appBar: AppBar(
+        title: const Text("Food Bookmarks"),
+        centerTitle: true,
+      ),
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: [
+          _buildBrowseTab(),
+          const SavedBookmarksTab(),
+        ],
+      ),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _selectedIndex,
         onTap: (index) => setState(() => _selectedIndex = index),
-        items: [
-          BottomNavigationBarItem(icon: Icon(Icons.search), label: "Browse"),
-          BottomNavigationBarItem(icon: Icon(Icons.bookmark), label: "Saved"),
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.restaurant_menu), label: "Browse"),
+          BottomNavigationBarItem(icon: Icon(Icons.bookmarks), label: "Saved"),
         ],
       ),
     );
@@ -43,17 +59,17 @@ class _FoodCapstoneScreenState extends State<FoodCapstoneScreen> {
 
   Widget _buildBrowseTab() {
     return ListView.builder(
+      padding: const EdgeInsets.symmetric(vertical: 8),
       itemCount: _foodItems.length,
       itemBuilder: (context, index) {
         final item = _foodItems[index];
         return Card(
-          margin: EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: ListTile(
-            title: Text(item.name),
+            title: Text(item.name, style: const TextStyle(fontWeight: FontWeight.bold)),
             subtitle: Text("₹${item.price}"),
-            onTap: () {
-              Navigator.pushNamed(context, '/food_detail', arguments: item);
-            },
+            trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+            onTap: () => Navigator.pushNamed(context, '/food_detail', arguments: item),
           ),
         );
       },
@@ -62,59 +78,87 @@ class _FoodCapstoneScreenState extends State<FoodCapstoneScreen> {
 }
 
 class FoodDetailScreen extends StatefulWidget {
+  const FoodDetailScreen({super.key});
+
   @override
-  _FoodDetailScreenState createState() => _FoodDetailScreenState();
+  State<FoodDetailScreen> createState() => _FoodDetailScreenState();
 }
 
 class _FoodDetailScreenState extends State<FoodDetailScreen> {
   bool _isBookmarked = false;
 
-  void _checkBookmark(String name) async {
-    bool bookmarked = await DatabaseHelper.instance.isBookmarked(name);
-    if (mounted) setState(() => _isBookmarked = bookmarked);
+  Future<void> _checkBookmarkStatus(String name) async {
+    final status = await DatabaseHelper.instance.isBookmarked(name);
+    if (mounted) {
+      setState(() => _isBookmarked = status);
+    }
   }
 
-  void _toggleBookmark(FoodItem item) async {
+  Future<void> _handleBookmarkToggle(FoodItem item) async {
     if (_isBookmarked) {
       await DatabaseHelper.instance.deleteBookmarkByName(item.name);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Removed from Bookmarks")));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Removed from bookmarks")),
+        );
+      }
     } else {
       await DatabaseHelper.instance.insertBookmark({
         'name': item.name,
         'price': item.price,
         'description': item.description,
       });
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Added to Bookmarks")));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Added to bookmarks")),
+        );
+      }
     }
-    _checkBookmark(item.name);
+    _checkBookmarkStatus(item.name);
   }
 
   @override
   Widget build(BuildContext context) {
-    final FoodItem item = ModalRoute.of(context)!.settings.arguments as FoodItem;
-    _checkBookmark(item.name);
+    final item = ModalRoute.of(context)!.settings.arguments as FoodItem;
+    _checkBookmarkStatus(item.name);
 
     return Scaffold(
       appBar: AppBar(title: Text(item.name)),
       body: Padding(
-        padding: EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(24.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(item.name, style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
-            SizedBox(height: 10),
-            Text("Price: ₹${item.price}", style: TextStyle(fontSize: 20, color: Colors.green)),
-            SizedBox(height: 20),
-            Text(item.description, style: TextStyle(fontSize: 18)),
-            Spacer(),
+            Text(
+              item.name,
+              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              "₹${item.price}",
+              style: const TextStyle(fontSize: 20, color: Colors.green, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 24),
+            const Text(
+              "Description",
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.grey),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              item.description,
+              style: const TextStyle(fontSize: 18, height: 1.4),
+            ),
+            const Spacer(),
             SizedBox(
               width: double.infinity,
+              height: 50,
               child: ElevatedButton.icon(
-                onPressed: () => _toggleBookmark(item),
+                onPressed: () => _handleBookmarkToggle(item),
                 icon: Icon(_isBookmarked ? Icons.bookmark_remove : Icons.bookmark_add),
                 label: Text(_isBookmarked ? "Remove Bookmark" : "Bookmark Item"),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: _isBookmarked ? Colors.redAccent : Colors.blueAccent,
+                  backgroundColor: _isBookmarked ? Colors.red.shade400 : Colors.orange.shade700,
+                  foregroundColor: Colors.white,
                 ),
               ),
             )
@@ -126,8 +170,10 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
 }
 
 class SavedBookmarksTab extends StatefulWidget {
+  const SavedBookmarksTab({super.key});
+
   @override
-  _SavedBookmarksTabState createState() => _SavedBookmarksTabState();
+  State<SavedBookmarksTab> createState() => _SavedBookmarksTabState();
 }
 
 class _SavedBookmarksTabState extends State<SavedBookmarksTab> {
@@ -137,11 +183,11 @@ class _SavedBookmarksTabState extends State<SavedBookmarksTab> {
   @override
   void initState() {
     super.initState();
-    _fetchBookmarks();
+    _loadBookmarks();
   }
 
-  void _fetchBookmarks() async {
-    final data = await DatabaseHelper.instance.queryAllBookmarks();
+  Future<void> _loadBookmarks() async {
+    final data = await DatabaseHelper.instance.getAllBookmarks();
     if (mounted) {
       setState(() {
         _bookmarks = data;
@@ -150,27 +196,42 @@ class _SavedBookmarksTabState extends State<SavedBookmarksTab> {
     }
   }
 
-  void _deleteBookmark(String name) async {
+  Future<void> _handleDelete(String name) async {
     await DatabaseHelper.instance.deleteBookmarkByName(name);
-    _fetchBookmarks();
+    _loadBookmarks();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoading) return Center(child: CircularProgressIndicator());
-    if (_bookmarks.isEmpty) return Center(child: Text("No bookmarks saved yet"));
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_bookmarks.isEmpty) {
+      return const Center(
+        child: Text(
+          "No bookmarks saved yet",
+          style: TextStyle(fontSize: 16, color: Colors.grey),
+        ),
+      );
+    }
 
     return ListView.builder(
+      padding: const EdgeInsets.symmetric(vertical: 8),
       itemCount: _bookmarks.length,
       itemBuilder: (context, index) {
-        final b = _bookmarks[index];
+        final bookmark = _bookmarks[index];
         return Card(
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           child: ListTile(
-            title: Text(b['name']),
-            subtitle: Text("₹${b['price']}"),
+            title: Text(
+              bookmark['name'],
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            subtitle: Text("₹${bookmark['price']}"),
             trailing: IconButton(
-              icon: Icon(Icons.delete, color: Colors.red),
-              onPressed: () => _deleteBookmark(b['name']),
+              icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+              onPressed: () => _handleDelete(bookmark['name']),
             ),
           ),
         );

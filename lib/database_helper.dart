@@ -9,23 +9,22 @@ class DatabaseHelper {
 
   Future<Database> get database async {
     if (_database != null) return _database!;
-    _database = await _initDB('food_app.db');
+    _database = await _initDatabase('food_app.db');
     return _database!;
   }
 
-  Future<Database> _initDB(String filePath) async {
+  Future<Database> _initDatabase(String fileName) async {
     final dbPath = await getDatabasesPath();
-    final path = join(dbPath, filePath);
+    final path = join(dbPath, fileName);
 
     return await openDatabase(
       path,
       version: 1,
-      onCreate: _createDB,
+      onCreate: _createDatabase,
     );
   }
 
-  Future _createDB(Database db, int version) async {
-    // Orders Table for Task 4 and Section D
+  Future _createDatabase(Database db, int version) async {
     await db.execute('''
       CREATE TABLE orders(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -34,7 +33,6 @@ class DatabaseHelper {
       )
     ''');
 
-    // Bookmarks Table for Section C
     await db.execute('''
       CREATE TABLE bookmarks(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -45,47 +43,64 @@ class DatabaseHelper {
     ''');
   }
 
-  // --- Order Methods ---
-  Future<int> insertOrder(Map<String, dynamic> row) async {
-    Database db = await instance.database;
-    return await db.insert('orders', row);
+  // Order Operations
+  Future<int> insertOrder(Map<String, dynamic> data) async {
+    final db = await instance.database;
+    return await db.insert('orders', data);
   }
 
-  Future<List<Map<String, dynamic>>> queryAllOrders() async {
-    Database db = await instance.database;
+  Future<List<Map<String, dynamic>>> getAllOrders() async {
+    final db = await instance.database;
     return await db.query('orders');
   }
 
-  Future<int> updateOrder(Map<String, dynamic> row) async {
-    Database db = await instance.database;
-    int id = row['id'];
-    return await db.update('orders', row, where: 'id = ?', whereArgs: [id]);
+  Future<int> updateOrder(Map<String, dynamic> data) async {
+    final db = await instance.database;
+    final id = data['id'];
+    return await db.update(
+      'orders',
+      data,
+      where: 'id = ?',
+      whereArgs: [id],
+    );
   }
 
   Future<int> deleteOrder(int id) async {
-    Database db = await instance.database;
-    return await db.delete('orders', where: 'id = ?', whereArgs: [id]);
+    final db = await instance.database;
+    return await db.delete(
+      'orders',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
   }
 
-  // --- Bookmark Methods ---
-  Future<int> insertBookmark(Map<String, dynamic> row) async {
-    Database db = await instance.database;
-    return await db.insert('bookmarks', row);
+  // Bookmark Operations
+  Future<int> insertBookmark(Map<String, dynamic> data) async {
+    final db = await instance.database;
+    return await db.insert('bookmarks', data);
   }
 
-  Future<List<Map<String, dynamic>>> queryAllBookmarks() async {
-    Database db = await instance.database;
+  Future<List<Map<String, dynamic>>> getAllBookmarks() async {
+    final db = await instance.database;
     return await db.query('bookmarks');
   }
 
   Future<int> deleteBookmarkByName(String name) async {
-    Database db = await instance.database;
-    return await db.delete('bookmarks', where: 'name = ?', whereArgs: [name]);
+    final db = await instance.database;
+    return await db.delete(
+      'bookmarks',
+      where: 'name = ?',
+      whereArgs: [name],
+    );
   }
 
   Future<bool> isBookmarked(String name) async {
-    Database db = await instance.database;
-    var res = await db.query('bookmarks', where: 'name = ?', whereArgs: [name]);
-    return res.isNotEmpty;
+    final db = await instance.database;
+    final results = await db.query(
+      'bookmarks',
+      where: 'name = ?',
+      whereArgs: [name],
+    );
+    return results.isNotEmpty;
   }
 }

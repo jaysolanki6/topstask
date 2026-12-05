@@ -3,74 +3,87 @@ import 'package:flutter/material.dart';
 class Restaurant {
   final String name;
   final String cuisine;
-  Restaurant(this.name, this.cuisine);
+
+  Restaurant({required this.name, required this.cuisine});
 }
 
 class FavouritesScreen extends StatefulWidget {
+  const FavouritesScreen({super.key});
+
   @override
-  _FavouritesScreenState createState() => _FavouritesScreenState();
+  State<FavouritesScreen> createState() => _FavouritesScreenState();
 }
 
 class _FavouritesScreenState extends State<FavouritesScreen> {
   int _selectedIndex = 0;
-  final List<Restaurant> _allRestaurants = [
-    Restaurant("Pizza Hut", "Italian"),
-    Restaurant("Burger King", "Fast Food"),
-    Restaurant("Subway", "Healthy"),
-    Restaurant("Domino's", "Pizza"),
-    Restaurant("Starbucks", "Coffee"),
+
+  final List<Restaurant> _restaurants = [
+    Restaurant(name: "Pizza Hut", cuisine: "Italian"),
+    Restaurant(name: "Burger King", cuisine: "Fast Food"),
+    Restaurant(name: "Subway", cuisine: "Healthy"),
+    Restaurant(name: "Domino's", cuisine: "Pizza"),
+    Restaurant(name: "Starbucks", cuisine: "Coffee"),
   ];
-  final List<Restaurant> _favouriteRestaurants = [];
 
-  void _onItemTapped(int index) {
+  final List<Restaurant> _favourites = [];
+
+  void _toggleFavourite(Restaurant restaurant) {
+    if (_favourites.contains(restaurant)) return;
+
     setState(() {
-      _selectedIndex = index;
+      _favourites.add(restaurant);
     });
-  }
 
-  @override
-  Widget build(BuildContext context) {
-    List<Widget> _pages = [
-      _buildRestaurantList(),
-      _buildFavouritesList(),
-    ];
-
-    return Scaffold(
-      appBar: AppBar(title: Text("Restaurant Browser")),
-      body: _pages[_selectedIndex],
-      bottomNavigationBar: BottomNavigationBar(
-        items: const <BottomNavigationBarItem>[
-          BottomNavigationBarItem(icon: Icon(Icons.restaurant), label: 'Restaurants'),
-          BottomNavigationBarItem(icon: Icon(Icons.favorite), label: 'Favourites'),
-        ],
-        currentIndex: _selectedIndex,
-        onTap: _onItemTapped,
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text("${restaurant.name} added to Favourites"),
+        duration: const Duration(seconds: 2),
       ),
     );
   }
 
-  Widget _buildRestaurantList() {
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text("Restaurant Browser")),
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: [
+          _buildBrowseTab(),
+          _buildFavouritesTab(),
+        ],
+      ),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _selectedIndex,
+        onTap: (index) => setState(() => _selectedIndex = index),
+        items: const [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.restaurant_menu),
+            label: 'Browse',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.favorite),
+            label: 'Favourites',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBrowseTab() {
     return ListView.builder(
-      itemCount: _allRestaurants.length,
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      itemCount: _restaurants.length,
       itemBuilder: (context, index) {
-        final res = _allRestaurants[index];
+        final item = _restaurants[index];
         return GestureDetector(
-          onLongPress: () {
-            setState(() {
-              if (!_favouriteRestaurants.contains(res)) {
-                _favouriteRestaurants.add(res);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text("${res.name} added to Favourites!")),
-                );
-              }
-            });
-          },
+          onLongPress: () => _toggleFavourite(item),
           child: Card(
-            margin: EdgeInsets.all(8),
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: ListTile(
-              title: Text(res.name),
-              subtitle: Text(res.cuisine),
-              trailing: Icon(Icons.touch_app, size: 16, color: Colors.grey),
+              title: Text(item.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+              subtitle: Text(item.cuisine),
+              trailing: const Icon(Icons.touch_app, size: 18, color: Colors.grey),
             ),
           ),
         );
@@ -78,20 +91,27 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
     );
   }
 
-  Widget _buildFavouritesList() {
-    if (_favouriteRestaurants.isEmpty) {
-      return Center(child: Text("No favourites yet", style: TextStyle(fontSize: 18)));
+  Widget _buildFavouritesTab() {
+    if (_favourites.isEmpty) {
+      return const Center(
+        child: Text(
+          "No favourites yet",
+          style: TextStyle(fontSize: 16, color: Colors.grey),
+        ),
+      );
     }
+
     return ListView.builder(
-      itemCount: _favouriteRestaurants.length,
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      itemCount: _favourites.length,
       itemBuilder: (context, index) {
-        final res = _favouriteRestaurants[index];
+        final item = _favourites[index];
         return Card(
-          margin: EdgeInsets.all(8),
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: ListTile(
-            title: Text(res.name),
-            subtitle: Text(res.cuisine),
-            leading: Icon(Icons.favorite, color: Colors.red),
+            leading: const Icon(Icons.favorite, color: Colors.red),
+            title: Text(item.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: Text(item.cuisine),
           ),
         );
       },
