@@ -16,7 +16,7 @@ class FoodAppAssessment extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'topstask11',
+      title: 'topstask22',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         primarySwatch: Colors.orange,
